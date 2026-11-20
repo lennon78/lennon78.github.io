@@ -1,0 +1,172 @@
+<!doctype html>
+<!--
+  공유받은 기록 안내 페이지 — https://lennon78.github.io/dead-hang-timer/s/
+  원본(템플릿): 앱 저장소 docs/share-link/landing-page.html · 절차: docs/share-link.md
+  고칠 때는 앱 저장소 템플릿을 먼저 고치고 이 파일로 옮긴다.
+
+  - 서버 코드 없음. 주소의 값을 읽어 보여 주고, 같은 값을 deadhang:// 로 넘긴다.
+  - 값은 절대 HTML로 넣지 않는다 (textContent 만 사용). 앱과 같은 범위 검사를 한다.
+  - 색은 앱과 맞춘다 (lib/ui/theme.dart: base #0A0A0A, surface #141414, accent #D7FF3F).
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>데드행 타이머 · 공유받은 기록</title>
+<style>
+  :root {
+    --base: #0A0A0A;
+    --surface: #141414;
+    --surface-border: #222222;
+    --on-base: #F5F5F5;
+    --on-base-muted: #A3A3A3;
+    --accent: #D7FF3F;
+    --danger: #FF5A4E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--base);
+    color: var(--on-base);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
+                 "Segoe UI", "Noto Sans KR", "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 32px 20px 48px;
+    -webkit-text-size-adjust: 100%;
+  }
+  main { width: 100%; max-width: 420px; }
+  h1 { font-size: 17px; font-weight: 600; margin: 0 0 28px; letter-spacing: -0.01em; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+    border-radius: 20px;
+    padding: 28px 22px;
+    text-align: center;
+  }
+  .seconds {
+    font-size: 64px;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .unit { font-size: 24px; font-weight: 700; margin-left: 6px; color: var(--on-base-muted); }
+  .meta { margin-top: 14px; font-size: 14px; color: var(--on-base-muted); }
+  .hint { margin: 20px 0 0; font-size: 14px; line-height: 1.6; color: var(--on-base-muted); }
+  .actions { margin-top: 26px; display: grid; gap: 10px; }
+  a.button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  a.primary { background: var(--accent); color: var(--base); }
+  a.secondary { background: transparent; color: var(--on-base); border: 1px solid #626364; }
+  .invalid { color: var(--danger); }
+  .hidden { display: none !important; }
+  footer { margin-top: 26px; font-size: 12px; color: var(--on-base-muted); text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">공유받은 기록</h1>
+
+  <section class="card" id="valid">
+    <div><span class="seconds" id="seconds">–</span><span class="unit" id="unit">초</span></div>
+    <p class="meta" id="when"></p>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <section class="card hidden" id="invalid">
+    <div class="invalid" id="invalid-title">링크에 기록이 들어 있지 않아요</div>
+    <p class="hint" id="invalid-body"></p>
+  </section>
+
+  <div class="actions" id="actions">
+    <a class="button primary" id="open" href="#">앱에서 열기</a>
+    <a class="button secondary" id="install"
+       href="https://play.google.com/store/apps/details?id=com.lennon78.dead_hang_timer">앱 설치하기</a>
+  </div>
+
+  <footer>
+    <a href="https://lennon78.github.io/dead-hang-timer-privacy/" style="color: inherit;">개인정보처리방침</a>
+  </footer>
+</main>
+
+<script>
+// 앱과 같은 판정 (lib/domain/share/shared_record_link.dart).
+const MAX_MILLIS = 60 * 60 * 1000;          // 1시간
+const MAX_FUTURE_MILLIS = 24 * 60 * 60 * 1000;
+const MIN_STARTED_AT = Date.UTC(2020, 0, 1);
+
+const ko = (navigator.language || 'en').toLowerCase().startsWith('ko');
+const T = ko ? {
+  title: '공유받은 기록',
+  unit: '초',
+  hint: '앱에서 열면 이 기록을 내 기록에 추가할지 물어봐요. 추가하면 최고기록과 연속 일수에도 들어가요.',
+  invalidTitle: '링크에 기록이 들어 있지 않아요',
+  invalidBody: '주소가 잘렸거나 오래된 링크예요. 보낸 사람에게 다시 공유를 부탁해 주세요.',
+  open: '앱에서 열기',
+  install: '앱 설치하기',
+} : {
+  title: 'Shared record',
+  unit: 's',
+  hint: 'Opening it in the app asks whether to add this record to yours. It counts toward your best and streak.',
+  invalidTitle: 'This link has no record in it',
+  invalidBody: 'The address was cut off or the link is too old. Ask the sender to share it again.',
+  open: 'Open in app',
+  install: 'Get the app',
+};
+
+const $ = id => document.getElementById(id);
+$('title').textContent = T.title;
+$('unit').textContent = T.unit;
+$('hint').textContent = T.hint;
+$('invalid-title').textContent = T.invalidTitle;
+$('invalid-body').textContent = T.invalidBody;
+$('open').textContent = T.open;
+$('install').textContent = T.install;
+
+const params = new URLSearchParams(location.search);
+
+function readRecord() {
+  if (params.get('v') !== '1') return null;
+  const d = Number(params.get('d'));
+  if (!Number.isInteger(d) || d <= 0 || d > MAX_MILLIS) return null;
+  const t = Number(params.get('t'));
+  if (!Number.isInteger(t) || t < MIN_STARTED_AT) return null;
+  if (t > Date.now() + MAX_FUTURE_MILLIS) return null;
+  const g = Math.max(0, Number(params.get('g')) || 0);
+  return { d, t, g };
+}
+
+function formatSeconds(ms) {
+  // 23.4 / 61.2 : 소수 한 자리 (앱의 formatSeconds와 같은 규칙)
+  const s = ms / 1000;
+  return (Math.round(s * 10) / 10).toFixed(1);
+}
+
+const record = readRecord();
+if (!record) {
+  $('valid').classList.add('hidden');
+  $('invalid').classList.remove('hidden');
+  $('open').classList.add('hidden');
+} else {
+  $('seconds').textContent = formatSeconds(record.d);
+  const started = new Date(record.t);
+  const date = new Intl.DateTimeFormat(navigator.language || 'ko', {
+    month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  }).format(started);
+  $('when').textContent = date;
+  // 앱이 받을 스킴 주소. 쿼리를 그대로 넘기므로 값이 바뀌지 않는다.
+  $('open').setAttribute('href', 'deadhang://s/?' + params.toString());
+}
+</script>
+</body>
+</html>
