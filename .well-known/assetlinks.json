@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.lennon78.dead_hang_timer",
+      "sha256_cert_fingerprints": [
+        "75:05:8C:27:C7:42:ED:58:28:72:9C:3E:6E:F8:FC:91:15:37:8C:E1:59:0C:FD:43:17:70:40:8A:55:C2:ED:74",
+        "C8:DF:96:A3:99:0B:22:6E:36:A7:16:90:84:41:25:85:9F:C3:C6:59:D6:2A:F0:73:4E:21:9C:E1:FF:45:CE:1D"
+      ]
+    }
+  }
+]
